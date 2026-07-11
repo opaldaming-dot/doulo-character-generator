@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>斗罗大陆·武魂觉醒角色生成器</title>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{--bg-deep:#0a0a1a;--bg-card:rgba(15,15,40,0.85);--gold:#c9a84c;--gold-dim:#a78a3a;--purple:#6b4fa8;--purple-glow:rgba(107,79,168,0.3);--text-primary:#e8e0d0;--text-secondary:#a09880;--text-dim:#605848;--border-glow:rgba(201,168,76,0.25);--ring-white:#d0d0d0;--ring-yellow:#f0d060;--ring-purple:#a060f0;--ring-black:#404050;--ring-red:#e03030;--ring-gold:#ffd700;--danger:#e05555;--success:#50c878;--radius:12px;--shadow:0 0 30px rgba(107,79,168,0.2)}
+html{scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;background:var(--bg-deep);color:var(--text-primary);min-height:100vh;overflow-x:hidden}
+#particleCanvas{position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:0;pointer-events:none}
+.container{position:relative;z-index:1;max-width:820px;margin:0 auto;padding:20px 16px 80px}
+.header{text-align:center;padding:40px 0 32px}
+.header h1{font-size:28px;font-weight:700;background:linear-gradient(135deg,var(--gold),#f0d080,var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:4px}
+.header .subtitle{color:var(--text-secondary);font-size:14px;margin-top:6px;letter-spacing:2px}
+.header .divider{width:80px;height:2px;margin:12px auto 0;background:linear-gradient(90deg,transparent,var(--gold-dim),transparent)}
+.card{background:var(--bg-card);border:1px solid var(--border-glow);border-radius:var(--radius);padding:24px;margin-bottom:20px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:var(--shadow);transition:border-color .3s}
+.card:hover{border-color:rgba(201,168,76,0.4)}
+.card-title{font-size:16px;font-weight:600;color:var(--gold);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.card-title::before{content:"";width:3px;height:18px;background:var(--gold);border-radius:2px}
+.form-row{display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.form-group{flex:1;min-width:140px}
+.form-group label{display:block;font-size:13px;color:var(--text-secondary);margin-bottom:6px;letter-spacing:1px}
+.form-group input,.form-group select{width:100%;padding:10px 12px;background:rgba(0,0,0,0.4);border:1px solid rgba(201,168,76,0.2);border-radius:8px;color:var(--text-primary);font-size:15px;outline:none;transition:border-color .3s,box-shadow .3s}
+.form-group input:focus,.form-group select:focus{border-color:var(--gold);box-shadow:0 0 12px rgba(201,168,76,0.15)}
+.level-row{display:flex;align-items:center;gap:16px;margin-bottom:20px}
+.level-row label{font-size:14px;color:var(--text-secondary);white-space:nowrap}
+.level-slider{flex:1;-webkit-appearance:none;appearance:none;height:6px;background:linear-gradient(90deg,var(--ring-white),var(--ring-yellow),var(--ring-purple),var(--ring-black),var(--ring-red),var(--ring-gold));border-radius:3px;outline:none;cursor:pointer}
+.level-slider::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,var(--gold),var(--gold-dim));border:2px solid rgba(255,255,255,0.3);cursor:pointer;box-shadow:0 0 12px rgba(201,168,76,0.4)}
+.level-value{font-size:22px;font-weight:700;color:var(--gold);min-width:44px;text-align:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 28px;border:1px solid var(--gold);border-radius:8px;background:linear-gradient(135deg,rgba(201,168,76,0.15),rgba(201,168,76,0.05));color:var(--gold);font-size:16px;font-weight:600;cursor:pointer;transition:all .3s;letter-spacing:2px}
+.btn:hover{background:linear-gradient(135deg,rgba(201,168,76,0.3),rgba(201,168,76,0.1));box-shadow:0 0 20px rgba(201,168,76,0.25);transform:translateY(-1px)}
+.btn-primary{background:linear-gradient(135deg,var(--gold-dim),var(--gold));color:var(--bg-deep);border-color:var(--gold)}
+.btn-primary:hover{background:linear-gradient(135deg,var(--gold),#e0c060);box-shadow:0 0 30px rgba(201,168,76,0.35)}
+.btn-sm{padding:8px 16px;font-size:13px}
+.btn-group{display:flex;gap:10px;flex-wrap:wrap}
+.btn-group.center{justify-content:center}
+.generate-btn-wrap{text-align:center;margin-bottom:24px}
+.generate-btn-wrap .btn{padding:14px 48px;font-size:18px}
+.character-card{opacity:0;transform:translateY(20px);transition:opacity .6s,transform .6s}
+.character-card.visible{opacity:1;transform:translateY(0)}
+.char-header{text-align:center;padding-bottom:20px;border-bottom:1px solid rgba(201,168,76,0.15);margin-bottom:20px}
+.char-name{font-size:28px;font-weight:700;color:var(--text-primary);letter-spacing:2px}
+.char-title{font-size:14px;color:var(--gold);margin-top:4px;letter-spacing:3px}
+.char-badges{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.badge{display:inline-block;padding:3px 12px;border-radius:20px;font-size:12px;font-weight:600;letter-spacing:1px}
+.badge-gold{background:rgba(201,168,76,0.2);color:var(--gold);border:1px solid rgba(201,168,76,0.3)}
+.badge-purple{background:rgba(107,79,168,0.2);color:#b080ff;border:1px solid rgba(107,79,168,0.3)}
+.badge-red{background:rgba(224,85,85,0.2);color:var(--danger);border:1px solid rgba(224,85,85,0.3)}
+.char-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:640px){.char-grid{grid-template-columns:1fr}}
+.char-section{margin-bottom:20px}
+.char-section h3{font-size:14px;color:var(--gold);margin-bottom:10px;letter-spacing:1px}
+.char-section p{font-size:14px;line-height:1.7;color:var(--text-secondary)}
+.radar-wrap{display:flex;justify-content:center;margin:10px 0}
+#radarCanvas{width:260px;height:260px}
+.stats-list{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;margin-top:8px}
+.stat-item{display:flex;justify-content:space-between;padding:4px 8px;border-radius:4px;background:rgba(0,0,0,0.2);font-size:13px}
+.stat-item .label{color:var(--text-secondary)}
+.stat-item .value{font-weight:600;color:var(--text-primary)}
+.rings-display{display:flex;gap:20px;flex-wrap:wrap;justify-content:center;padding:16px 16px 8px}
+.ring{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;position:relative;border:3px solid;background:rgba(0,0,0,0.3);box-shadow:0 0 8px;margin-bottom:30px}
+.ring-white{border-color:var(--ring-white);color:var(--ring-white);box-shadow:0 0 8px rgba(208,208,208,0.3)}
+.ring-yellow{border-color:var(--ring-yellow);color:var(--ring-yellow);box-shadow:0 0 8px rgba(240,208,96,0.3)}
+.ring-purple{border-color:var(--ring-purple);color:#c080ff;box-shadow:0 0 8px rgba(160,96,240,0.3)}
+.ring-black{border-color:var(--ring-black);color:#b0b0c0;box-shadow:0 0 8px rgba(64,64,80,0.3)}
+.ring-red{border-color:var(--ring-red);color:var(--ring-red);box-shadow:0 0 8px rgba(224,48,48,0.3)}
+.ring-gold{border-color:var(--ring-gold);color:var(--ring-gold);box-shadow:0 0 8px rgba(255,215,0,0.3)}
+
+.ring .ring-label{position:absolute;bottom:-22px;font-size:10px;white-space:nowrap;color:var(--text-dim)}
+.rings-wrap{position:relative;padding-bottom:44px}
+.skills-grid{display:grid;gap:8px}
+.skill-card{background:rgba(0,0,0,0.25);border:1px solid rgba(201,168,76,0.1);border-radius:8px;padding:10px 14px;transition:border-color .3s}
+.skill-name{font-size:14px;font-weight:600;color:var(--gold)}
+.skill-desc{font-size:12px;color:var(--text-secondary);margin-top:4px;line-height:1.5}
+.skill-ring-badge{display:inline-block;font-size:10px;padding:1px 6px;border-radius:8px;margin-left:8px;vertical-align:middle}
+.fate-section{margin-top:20px}
+.fate-block{background:rgba(0,0,0,0.2);border-radius:8px;padding:14px;margin-bottom:10px}
+.fate-block h4{font-size:13px;color:var(--gold-dim);margin-bottom:6px;letter-spacing:1px}
+.fate-block p{font-size:13px;color:var(--text-secondary);line-height:1.6}
+.fate-block .highlight{color:var(--gold)}
+.awakening-banner{text-align:center;padding:16px;margin-top:16px;border-radius:8px;border:2px solid var(--gold);background:linear-gradient(135deg,rgba(201,168,76,0.1),rgba(107,79,168,0.1));animation:pulse-glow 2s ease-in-out infinite}
+.awakening-banner h3{font-size:20px;color:var(--gold);margin-bottom:6px}
+.awakening-banner p{font-size:14px;color:var(--text-secondary)}
+@keyframes pulse-glow{0%,100%{box-shadow:0 0 20px rgba(201,168,76,0.1)}50%{box-shadow:0 0 40px rgba(201,168,76,0.3)}}
+.modal-overlay{position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.7);z-index:999;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .4s}
+.modal-overlay.active{opacity:1;pointer-events:all}
+.modal{max-width:420px;width:90%;background:linear-gradient(135deg,#1a1040,#0a0a2a);border:2px solid var(--gold);border-radius:16px;padding:32px 24px;text-align:center;position:relative;box-shadow:0 0 60px rgba(201,168,76,0.3);transform:scale(0.9);transition:transform .4s}
+.modal-overlay.active .modal{transform:scale(1)}
+.modal .icon{font-size:48px;margin-bottom:12px}
+.modal h2{font-size:22px;color:var(--gold);margin-bottom:8px;letter-spacing:2px}
+.modal p{font-size:14px;color:var(--text-secondary);margin-bottom:6px;line-height:1.6}
+.modal .btn{margin-top:16px}
+.history-list{display:grid;gap:8px}
+.history-item{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:rgba(0,0,0,0.2);border:1px solid rgba(201,168,76,0.08);border-radius:8px;cursor:pointer;transition:background .2s,border-color .2s}
+.history-item:hover{background:rgba(201,168,76,0.05);border-color:rgba(201,168,76,0.2)}
+.history-item .info{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.history-item .name{font-weight:600;color:var(--text-primary)}
+.history-item .detail{font-size:12px;color:var(--text-dim)}
+.history-item .soul{font-size:12px;color:var(--gold-dim)}
+.history-empty{text-align:center;padding:24px;color:var(--text-dim);font-size:14px}
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-80px);background:var(--bg-card);border:1px solid var(--border-glow);border-radius:8px;padding:12px 24px;z-index:1000;font-size:14px;color:var(--text-primary);backdrop-filter:blur(10px);transition:transform .4s ease;pointer-events:none}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.footer{text-align:center;padding:24px 0;color:var(--text-dim);font-size:12px;letter-spacing:1px}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:var(--bg-deep)}::-webkit-scrollbar-thumb{background:rgba(201,168,76,0.2);border-radius:3px}
+.hidden{display:none!important}.mt-8{margin-top:8px}.mt-16{margin-top:16px}.text-center{text-align:center}</style>
+</head>
+<body>
+<canvas id="particleCanvas"></canvas>
+<div id="toast" class="toast"></div>
+<div id="awakeningModal" class="modal-overlay">
+  <div class="modal">
+    <div class="icon">✦</div>
+    <h2 id="awakenTitle">武魂二次觉醒</h2>
+    <p id="awakenDesc">你的武魂发生了蜕变！</p>
+    <p id="awakenDetails" style="font-size:13px;color:var(--gold-dim)"></p>
+    <button class="btn" onclick="closeAwakeningModal()">领悟!</button>
+  </div>
+</div>
+<div class="container">
+  <header class="header">
+    <h1>斗罗大陆</h1>
+    <p class="subtitle">武魂觉醒 · 角色生成器</p>
+    <div class="divider"></div>
+  </header>
+  <div class="card" id="inputCard">
+    <div class="card-title">觉醒仪式</div>
+    <div class="form-row">
+      <div class="form-group"><label>姓氏</label><input type="text" id="surname" placeholder="唐" maxlength="1"></div>
+      <div class="form-group" style="flex:2"><label>名字</label><input type="text" id="givenName" placeholder="三" maxlength="6"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>出生年份</label><input type="number" id="birthYear" placeholder="2000" min="1900" max="2026" value="2000"></div>
+      <div class="form-group"><label>出生月份</label><input type="number" id="birthMonth" placeholder="1" min="1" max="12" value="1"></div>
+      <div class="form-group"><label>出生日期</label><input type="number" id="birthDay" placeholder="1" min="1" max="31" value="1"></div>
+    </div>
+    <div class="level-row">
+      <label>魂力等级</label>
+      <input type="range" id="levelSlider" class="level-slider" min="1" max="100" value="30">
+      <span class="level-value" id="levelDisplay">30</span>
+    </div>
+    <div class="generate-btn-wrap">
+      <button class="btn btn-primary" onclick="generateCharacter()">武魂觉醒</button>
+    </div>
+  </div>
+  <div id="charCard" class="card character-card">
+    <div id="charContent"></div>
+    <div class="btn-group center mt-16" id="actionButtons" style="display:none">
+      <button class="btn btn-sm" onclick="saveAsImage()">📷 保存图片</button>
+      <button class="btn btn-sm" onclick="shareCharacter()">🔗 分享链接</button>
+    </div>
+  </div>
+  <div class="card" id="historyCard">
+    <div class="card-title">魂师名录</div>
+    <div id="historyList" class="history-list"><div class="history-empty">尚未有魂师觉醒</div></div>
+  </div>
+  <footer class="footer">斗罗大陆 · 武魂觉醒角色生成器</footer>
+</div>
+<script>
+// Seed RNG
+function hashSeed(str){let h=5381;for(let i=0;i<str.length;i++)h=((h<<5)+h)+str.charCodeAt(i),h=h&0xFFFFFFFF;return h>>>0}
+function createRNG(sd){let s=sd>>>0||1;return function(){s=(s*1664525+1013904223)>>>0;return(s>>>0)/0xFFFFFFFF}}
+var DEPARTMENTS=["强攻系","敏攻系","防御系","控制系","辅助系","食物系"];
+var DEPT_COLORS=["#e05555","#50c878","#4080d0","#a060f0","#f0d060","#f0a050"];
+var DEPT_COUNTS=[10,8,7,8,7,5];
+﻿var STROKES={};
+var S='一1丁2七2丈3三3上3下3不4丑4且5世5丘5丙5业5丛5东5丝5丞6丢6两7严7丧8个3中4丰4临9丸3丹4为4主5丽7举9乃2久3么3之3乌4乍5乎5乏5乐5乒6乓6乔6乖8乘a乙1九2也3乞3乾b了2予4事8二2于3亏3云4互4五4井4亚6亟8些8亡3亢4交6亥6亦6产6亨7亩7享8京8亭9亮9亲9人2什4仁4仅4仆4仇4今4介4仍4从4仑4仓4仕5他5仗5付5仙5代5令5仪5们5仰6仲6价6任6份6仿6企6伊6伍6伐6休6伏6件6伤6伯7估7伴7伸7伺7似7但7位7低7住7佐7佑7体7何7余7作7你7佣7佩8佳8';
+function dv(x){return x>="a"?x.charCodeAt(0)-87:+x}
+for(var i=0;i<S.length;i+=2){STROKES[S[i]]=dv(S[i+1])}
+function getStroke(c){var s=STROKES[c];return s!==undefined?s:10}
+// Martial data and logic
+var CS=["昊天锤",5,"🔨","七杀剑",5,"🗡️","蓝电霸王龙",5,"🐉","邪眸白虎",4,"🐯","大力猩猩",3,"🦍","破魂枪",4,"🔱","盘龙棍",3,"🏏","黄金龙枪",5,"⚜️","赤焰枪",3,"🔥","冰霜巨剑",3,"❄️","火凤凰",5,"🦅","尖尾雨燕",3,"🐦","灵眸",4,"👁️","鬼豹",3,"🐆","疾风魔狼",3,"🐺","风灵弓",3,"🏹","闪电隼",4,"🦅","幽冥猫",2,"🐈","玄龟",3,"🐢","钻石猛犸",4,"🦣","板晶龙鳞",4,"🛡️","不动明王身",5,"🧘","光明圣盾",4,"🛡️","铁壁金刚",3,"💪","山岳巨人",3,"⛰️","蓝银草",2,"🌿","天青牛蟒",5,"🐍","死亡蛛皇",4,"🕷️","噬魂蛛皇",5,"🕸️","九心海棠",4,"🌸","幻影迷瞳",4,"🌀","冰蚕雪蟒",3,"🐍","摄魂铃",3,"🔔","七宝琉璃塔",4,"🗼","神圣天使",5,"👼","黄金圣龙",5,"🐲","圣光权杖",4,"✨","九宝琉璃塔",4,"💎","生命女神的祝福",5,"🌺","九彩神女",5,"🌈","香肠武魂",2,"🌭","九叶相思肠",3,"🥘","酒武魂",2,"🍷","食神",5,"🍲","糖武魂",1,"🍬"];
+var OS=[["星辰之弓",1,4,"✨"],["玄冰神剑",0,4,"❄️"],["紫金葫芦",5,4,"🫘"],["万象镜",3,5,"🪞"],["守护之翼",2,4,"🪽"]];
+var WS=[["镰刀",0,1,"🔗"],["锄头",0,1,"⛏️"],["扫帚",1,1,"🧹"],["树枝",3,1,"🌲"],["石头",2,1,"🪨"]];
+function buildSM(){var m={};for(var i=0;i<6;i++)m[i]=[];var x=0;for(var d=0;d<6;d++){for(var c=0;c<[10,8,7,8,7,5][d];c++){m[d].push({n:CS[x*3],r:CS[x*3+1],i:CS[x*3+2],t:"经典",d:d});x++}}for(var i=0;i<OS.length;i++){var o=OS[i];m[o[1]].push({n:o[0],r:o[2],i:o[3],t:"原创",d:o[1]})}for(var i=0;i<WS.length;i++){var w=WS[i];m[w[1]].push({n:w[0],r:w[2],i:w[3],t:"废",d:w[1]})}return m}
+var SM=buildSM();
+var SKN={"强攻系":["破","裂","崩","碎","灭","斩","冲","轰","霸","怒"],"敏攻系":["疾","闪","影","风","瞬","幻","残","追","破","舞"],"防御系":["壁","御","守","坚","固","反","震","护","刚","磐"],"控制系":["缚","缠","迷","惑","禁","封","锁","夺","噬","幻"],"辅助系":["赐","祝","愈","辉","灵","韵","赋","引","温","耀"],"食物系":["造","烹","融","愈","酿","馈","淬","香","甘","宴"]};
+var SKD={"强攻系":["以纯粹的力量发动毁灭性的冲击。","引动魂力形成绞杀之力。","释放崩坏震波碾碎一切。","以排山倒海之势碾压。","释放焚尽万物的烈焰。","以极致锋芒直击要害。","爆发多重连续打击。","以开天辟地之势轰落。","释放远古凶兽的威压。","以霸者之心决胜一击。"],"敏攻系":["以超越肉眼的速度奇袭。","连续折返留下虚影。","分身化影同时攻击。","驾驭风之力自由穿梭。","穿透空间直达背后。","虚实难辨的致命一击。","速度递增不死不休。","破开防御直击薄弱。","如风精灵般灵动自如。","以致命步法伺机而动。"],"防御系":["凝聚魂力壁垒坚不可摧。","构筑绝对防御领域。","大幅提升双抗。","以不动明王姿扎根大地。","甲胄覆盖全方位守护。","以守为攻反弹伤害。","转化攻击为震波反击。","展开守护光环持续防护。","以金刚不坏体直面攻势。","以不可撼动意志守护一切。"],"控制系":["释放武魂之力束缚对手。","编织天罗地网困敌。","精神冲击致敌意识模糊。","以幻象迷惑五感。","封印之阵封锁魂力。","引元素形成囚笼。","以蛛网封锁掌控全局。","汲取魂力化为己用。","释放侵蚀之力削弱。","以精神领域令敌入幻境。"],"辅助系":["祝福友方提升攻击魂力。","治愈光芒恢复伤势。","净化一切负面状态。","绽放光辉全面提升战力。","引灵气加速恢复。","安抚心神稳定魂力。","传输魂力助力突破。","附加元素护盾。","以光辉温养经脉。","绽放光华令战力倍增。"],"食物系":["创造食物恢复魂力。","烹制魂力料理。","融合制作灵食。","制作药膳恢复伤势。","酿造灵酒提升上限。","馈赠战友传递力量。","淬炼食材成灵药。","释放香气振奋心神。","制作灵果滋养经脉。","创作魂力盛宴群体增益。"]};
+var BP=["头骨","左臂骨","右臂骨","左腿骨","右腿骨","躯干骨","外附魂骨"];
+var BQ=["十年","百年","千年","万年","十万年"];
+var BPR=["疾风","烈火","寒冰","雷霆","玄铁","龙骨","灵韵","暗影","神圣","翡翠"];
+var BSF=["裂空","炙焰","冰封","轰雷","金刚","龙吟","天心","幽影","天佑","玉衡"];
+var ENC=[["冰火两仪眼","在星斗大森林深处追踪一头受伤的千年魂兽时，误入一处隐蔽的山谷。山谷中竟有一座奇异的泉眼，一半冰寒刺骨、一半炽热如火——正是传说中的冰火两仪眼。他在泉边修炼了整整七日，吸收冰火两种天地灵气，体内经脉被淬炼得坚韧无比，魂力修为突飞猛进。",["魂力",5,"生命",8]],["万年魂兽馈赠","一次深入落日森林的历练中，他偶然发现一头被猎魂者陷阱重伤的万年魂兽。他耗费三天三夜为魂兽疗伤，最终将其救回。魂兽通灵，为报答救命之恩，主动献祭了一枚珍贵的万年魂环，并赠予一块蕴含强大能量的魂骨。此事在魂师界传为佳话。",["魂力",8]],["远古遗迹","在一次追捕邪魂师的任务中，他意外跌入一处被藤蔓掩盖的古洞。古洞中竟是万年前一位封号斗罗的修炼密室，墙壁上刻满了失传的魂力运转秘法。他临摹参悟数月，终于掌握了更高效的魂力循环方式，从此修炼速度远超常人，对魂力的理解也达到了新的高度。",["精神力",10]],["神秘老者指点","在一座偏僻小镇的酒馆里，他遇到了一位其貌不扬的邋遢老者。老者看似寻常，却一眼看穿了他武魂的特质与修炼瓶颈所在。老者随手点拨了几句关于魂力共鸣的心法口诀，便飘然离去。他依言修炼，竟发现困扰多年的壁障轰然破碎。事后打听才知，那老者竟是退隐多年的九十三级封号斗罗。",["魂力",6,"精神力",4]],["天材地宝","在跟随学院队伍外出采药时，他不慎在一处断崖边滑倒，却意外发现石缝中生长着一株通体晶莹、散发着淡淡金光的仙品药草——千年九叶灵芝。在师长的护法下服用后，药力入体如同烈火重塑经脉，魂力暴涨，身体素质也得到了全方位的提升。",["力量",7,"生命",5]],["暗器大师传承","在拍卖会上偶然拍得一块看似普通的铁片，回到住处仔细端详，发现铁片表面竟隐藏着微雕的唐门暗器手法图解。他耗费无数个日夜钻研练习，不仅掌握了玄玉手、控鹤擒龙等绝技，更将暗器手法与自身武魂特性相结合，开创了独特的战斗风格。",["敏捷",8]],["海神岛历练","听闻海神岛的传说后，他毅然远渡重洋前往挑战。海神岛的考验远超想象——需要承受深海压力、穿越暗流漩涡、对抗海魂兽群。历经九死一生，他终于登上海神山顶峰，接受了海神之光灌顶。这段经历让他的意志力与实战能力得到了质的飞跃。",["力量",5,"魂力",5]],["杀戮之都试炼","为了突破瓶颈，他选择了最危险的历练之路——杀戮之都。在这个没有规则的地狱般世界里，每一天都在生死边缘挣扎。无数的战斗让他的战斗本能提升到极致，但从尸山血海中走出的他，内心也积累了难以平息的杀意与戾气。",["力量",10,"生命",-3]],["星斗大森林奇遇","在星斗大森林核心区修炼时，遇到了一株已经化形的植物系魂兽——一株十万年修为的蓝银皇。蓝银皇被他的武魂特质所吸引，主动将一部分本源之力渡入他体内，让他获得了精神力的大幅提升，生命本源也得到滋养。",["精神力",6,"生命",6]],["武魂融合觉醒","在一次学院交流赛中，遇到了一位武魂属性与自己高度互补的魂师。两人在对战中无意间触发武魂共鸣，竟然产生了一次罕见的武魂融合。融合后的力量远超两人各自实力的总和，震惊全场。赛后两人结为生死之交，共同钻研武魂融合技的奥秘。",["魂力",7,"精神力",3]],["月轩学艺","为了修身养性、提升精神力修为，他前往天斗帝国最负盛名的月轩学习。在那里不仅学习了音律、礼仪和冥想之术，更意外发现月轩密室中藏有一卷上古魂技秘典，其中记载的精神修炼法门让他的精神力修为突飞猛进。",["精神力",8,"魂力",3]],["魂导师考核","偶然接触到魂导器知识的他被深深吸引，毅然前往魂导师公会参加考核。凭借对魂力的精妙控制和对机械构造的独特悟性，他不仅通过了高级魂导师考核，还设计出了一款能够增幅特定属性魂技的独门魂导器，战斗力因此大大提升。",["魂力",5,"敏捷",4]],["龙谷传承","在一次探险中误入一处隐藏在山脉深处的古老龙谷。谷中遍布龙骨化石，弥漫着浓郁的上古龙气。体内的武魂因龙气而产生共鸣，自主吸收龙骨中残留的龙族能量。经过七天七夜的吸收炼化，武魂得到了龙族血脉的加持，魂力品质和身体素质都得到了极大提升。",["力量",8,"生命",6]],["落日森林秘辛","在落日森林发现了一座被遗忘的宗门遗迹，遗迹中保存着大量关于武魂进化的研究笔记。其中记载了一种通过吸收特定属性魂兽精血来强化武魂的方法。谨慎地按照笔记尝试后，武魂的某些特性果然得到了增强，为后续修炼开辟了新路。",["魂力",3,"精神力",5]],["七大宗门比武","代表学院参加七大宗门青年魂师大赛，一路过关斩将，面对实力远超自己的对手毫不退缩。虽然在决赛中惜败，但他的表现引起了上三宗一位长老的注意，长老在赛后私下指点了他关于武魂真身运用的技巧，让他受益匪浅。",["力量",4,"敏捷",4,"魂力",4]],["极北之地修行","为了磨练意志与适应极端环境作战，他独自前往极北之地苦修。在零下数十度的严寒中不仅要对抗恶劣的自然环境，还要面对极北特有的强大魂兽。这段经历让他掌握了在极端条件下保持战力的方法，严寒淬炼也使身体素质进一步提升。",["敏捷",5,"生命",5]]];var PPL=["圣魂村","诺丁城","索托城","天斗城","星罗帝国","武魂城","海神岛","杀戮之都","落日森林","星斗大森林"];
+var DD=["天生神力勇猛直前","身法灵动来去如风","坚韧不拔固若金汤","敏思善谋运筹帷幄","心怀仁慈普度众生","以食为道品味人生"];
+var TW={0:["霸者","猛将","战神"],1:["疾影","幻舞","风行者"],2:["壁垒","铁壁","明王"],3:["幻术师","掌控者","天罗"],4:["圣者","天佑","慈航"],5:["食神","五味","珍馐"]};
+var SEASONS=[0,0,1,1,1,2,2,2,3,3,3,0];
+var SBON={0:"敏",1:"力",2:"魂",3:"生"};
+var DM=[{力:15,敏:5,魂:10,精:3,生:8},{力:5,敏:18,魂:8,精:5,生:5},{力:3,敏:3,魂:5,精:5,生:20},{力:5,敏:8,魂:8,精:18,生:3},{力:3,敏:5,魂:5,精:15,生:10},{力:5,敏:5,魂:10,精:8,生:10}];
+// Particle background
+var PC=document.getElementById("particleCanvas"),PX=PC.getContext("2d"),PP=[];
+function RC(){PC.width=window.innerWidth;PC.height=window.innerHeight}
+window.addEventListener("resize",RC);RC();
+function IP(n){n=n||100;PP=[];for(var i=0;i<n;i++)PP.push({x:Math.random()*PC.width,y:Math.random()*PC.height,r:Math.random()*2+1,dx:(Math.random()-0.5)*0.3,dy:(Math.random()-0.5)*0.3,o:Math.random()*0.5+0.2,p:Math.random()*6.28})}
+IP();var pf=0;
+function DP(){pf++;PX.clearRect(0,0,PC.width,PC.height);
+var g=PX.createRadialGradient(PC.width/2,PC.height/2,0,PC.width/2,PC.height/2,Math.max(PC.width,PC.height)*0.7);
+g.addColorStop(0,"#12123a");g.addColorStop(0.4,"#0a0a1a");g.addColorStop(1,"#050510");
+PX.fillStyle=g;PX.fillRect(0,0,PC.width,PC.height);
+for(var i=0;i<PP.length;i++){var p=PP[i];var a=p.o+0.2*Math.sin(p.p+pf*0.02);
+PX.beginPath();PX.arc(p.x,p.y,p.r,0,6.28);PX.fillStyle="rgba(200,180,220,"+a+")";PX.fill();
+PX.beginPath();PX.arc(p.x,p.y,p.r*3,0,6.28);PX.fillStyle="rgba(107,79,168,"+(a*0.15)+")";PX.fill();
+p.x+=p.dx;p.y+=p.dy;if(p.x<0)p.x=PC.width;if(p.x>PC.width)p.x=0;if(p.y<0)p.y=PC.height;if(p.y>PC.height)p.y=0}
+requestAnimationFrame(DP)}DP();
+
+// Toast
+var TT;
+function ST(m){var t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(TT);TT=setTimeout(function(){t.classList.remove("show")},2500)}
+function OAM(t,d,dt){document.getElementById("awakenTitle").textContent=t;document.getElementById("awakenDesc").textContent=d;document.getElementById("awakenDetails").textContent=dt;document.getElementById("awakeningModal").classList.add("active")}
+function CAM(){document.getElementById("awakeningModal").classList.remove("active")}
+document.getElementById("awakeningModal").addEventListener("click",function(e){if(e.target===this)CAM()});
+document.getElementById("levelSlider").addEventListener("input",function(){document.getElementById("levelDisplay").textContent=this.value});
+// Core generation
+function GC(){
+  var su=document.getElementById("surname").value.trim();
+  var gn=document.getElementById("givenName").value.trim();
+  var yr=parseInt(document.getElementById("birthYear").value)||2000;
+  var mo=parseInt(document.getElementById("birthMonth").value)||1;
+  var da=parseInt(document.getElementById("birthDay").value)||1;
+  var lv=parseInt(document.getElementById("levelSlider").value);
+  if(!su||!gn){ST("请输入姓名");return}
+  var sd=hashSeed(su+gn+yr+(mo<10?"0":"")+mo+(da<10?"0":"")+da);
+  var rng=createRNG(sd);
+  var ss=getStroke(su),gs=0;
+  for(var i=0;i<gn.length;i++)gs+=getStroke(gn[i]);
+  if(gs===0)gs=10;
+  var ip=Math.max(1,Math.min(10,((ss*7+gs*13)%9)+1+Math.floor(rng()*3)-1));
+  var di=ss%6,dn=DEPARTMENTS[di];
+  var ds=SM[di],si=gs%ds.length,soul=ds[si],waste=soul.t==="废";
+  var se=SEASONS[mo-1],sb=SBON[se],dh=da<=15?"上":"下",dm=DM[di];
+  function cs(b,k){var v=b+(dm[k]||0);if(k===sb)v+=10;if((k=="力"||k=="敏")&&dh=="上")v+=3;if(k=="生"&&dh=="下")v+=3;if(waste)v=Math.round(v*0.85);v+=Math.floor(rng()*7)-3;return Math.max(5,Math.min(99,Math.round(v)))}
+  var bs={力:30,敏:30,魂:30,精:30,生:30};
+  bs.魂+=ip*2;var lb=Math.floor(lv/10)*3;
+  bs.力+=lb;bs.敏+=lb;bs.魂+=lb;bs.精+=lb;bs.生+=lb*2;
+  var st={力:cs(bs.力,"力"),敏:cs(bs.敏,"敏"),魂:cs(bs.魂,"魂"),精:cs(bs.精,"精"),生:cs(bs.生,"生")};
+  var rc=Math.floor(lv/10),rcols=["white","yellow","purple","black","red","gold"],rcn=["白色","黄色","紫色","黑色","红色","金色"],rq=["十年","百年","千年","万年","十万年","百万年"],rings=[];
+  for(var i=0;i<rc;i++){var ci=Math.min(i,5);if(ip>=6&&i>0&&rng()<(0.1+ip*0.03)&&ci<5)ci++;var nm=SKN[dn],ds2=SKD[dn];rings.push({n:i+1,c:rcols[ci],cn:rcn[ci],q:rq[ci],sn:nm[i%nm.length]+"·"+soul.n.slice(0,2),sd:ds2[i%ds2.length]})}
+  var p1=PPL[Math.floor(rng()*PPL.length)],p2=PPL[Math.floor(rng()*PPL.length)];
+  while(p2===p1)p2=PPL[Math.floor(rng()*PPL.length)];
+  var dd=DD[di],tw=TW[di],tt=tw[Math.floor(rng()*tw.length)];
+  var bg="生于"+p1+"，六岁觉醒武魂\""+soul.n+"\"，系别"+dn+"，先天魂力"+ip+"级。";
+  if(ip>=8)bg+="觉醒时天地异象，"+dn+"天赋震惊一方，被著名学院院长亲自收为关门弟子。";
+  else if(ip>=5)bg+="天资不俗，"+dd+"的特质令其在同龄人中脱颖而出，顺利进入高级魂师学院深造。";
+  else bg+="天资平平，但凭借"+dd+"的坚韧意志，在修炼路上从未言弃，以勤补拙。";
+  bg+="后游历至"+p2+"，在不断的战斗与历练中成长，逐渐领悟了\""+soul.n+"\"的深层奥义，被世人冠以\""+tt+"\"之名。";
+  var bp=BP[Math.floor(rng()*BP.length)];
+  var bqi=Math.min(Math.floor(rng()*BQ.length),BQ.length-1);
+  var bnm=BPR[Math.floor(rng()*BPR.length)]+BSF[Math.floor(rng()*BSF.length)];
+  var bq=BQ[bqi];
+  var ec=1+Math.floor(rng()*2),eis=[];
+  for(var e=0;e<ec;e++){var ei=Math.floor(rng()*ENC.length);for(var t=0;t<5&&eis.indexOf(ei)>=0;t++)ei=Math.floor(rng()*ENC.length);eis.push(ei)}
+  var encs=[];for(var ei=0;ei<eis.length;ei++){var e=ENC[eis[ei]];encs.push([e[0],e[1],e[2]])}var ages=[];for(var ai=0;ai<encs.length;ai++){ages.push(6+Math.floor(rng()*4)+ai*3+Math.floor(rng()*3))}for(var ai=0;ai<encs.length;ai++){encs[ai][1]=ages[ai]+"岁那年，"+encs[ai][1]}
+  for(var i=0;i<encs.length;i++){for(var j=0;j<encs[i][2].length;j+=2){var sk=encs[i][2][j],sv=encs[i][2][j+1];if(st[sk]!==undefined)st[sk]=Math.max(5,Math.min(99,st[sk]+sv))}}
+  var aw=false,awT="";
+  if(!waste){var bpct=[10,15,20,30,40][soul.r-1]||10,apct=bpct;if(ip>=7)apct+=10;if(se%2===di%2)apct+=5;if(rng()*100<apct){aw=true;var nr=Math.min(5,soul.r+1);awT="武魂进化！"+soul.n+" → "+["","灵·","天·","神·","圣·","至尊"][nr]+soul.n;st.力=Math.min(99,st.力+8);st.敏=Math.min(99,st.敏+8);st.魂=Math.min(99,st.魂+8);st.精=Math.min(99,st.精+8);st.生=Math.min(99,st.生+8);ip=Math.min(10,ip+2)}}
+  var rk=lv>=90?"封号斗罗":lv>=80?"斗罗":lv>=70?"魂圣":lv>=60?"魂帝":lv>=50?"魂王":lv>=40?"魂宗":lv>=30?"魂尊":lv>=20?"大魂师":"魂师";
+  var sta="★".repeat(soul.r)+"☆".repeat(5-soul.r);
+  var cd={su:su,gn:gn,yr:yr,mo:mo,da:da,lv:lv,di:di,dn:dn,soul:soul,waste:waste,ip:ip,st:st,rings:rings,bg:bg,tt:tt,rk:rk,bp:bp,bnm:bnm,bq:bq,encs:encs,aw:aw,awT:awT,sta:sta};
+  SH(cd);RC2(cd);RH();
+  if(aw)setTimeout(function(){OAM("✨ 武魂二次觉醒 ✨",awT,"先天魂力+2 → "+ip+" | 全属性+8 | 稀有度提升")},800);
+}
+// Radar chart
+function DR(st,di){
+  var c=document.getElementById("radarCanvas");if(!c)return;
+  var sz=Math.min(260,(c.parentElement.getBoundingClientRect().width||260)-20),dpr=window.devicePixelRatio||1;
+  c.width=sz*dpr;c.height=sz*dpr;c.style.width=sz+"px";c.style.height=sz+"px";
+  var ctx=c.getContext("2d");ctx.scale(dpr,dpr);
+  var cx=sz/2,cy=sz/2,rd=sz*0.4;
+  var lb=["力量","敏捷","魂力","精神力","生命"],vl=[st.力,st.敏,st.魂,st.精,st.生];
+  var n=5,ag=[];for(var i=0;i<n;i++)ag.push(-1.57+i*1.2566);
+  ctx.clearRect(0,0,sz,sz);
+  for(var g=1;g<=4;g++){var r=rd*g/4;ctx.beginPath();for(var i=0;i<=n;i++){var a=ag[i%n],x=cx+r*Math.cos(a),y=cy+r*Math.sin(a);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.strokeStyle="rgba(201,168,76,0.12)";ctx.lineWidth=1;ctx.stroke()}
+  for(var i=0;i<n;i++){var a=ag[i];ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+rd*Math.cos(a),cy+rd*Math.sin(a));ctx.strokeStyle="rgba(201,168,76,0.15)";ctx.lineWidth=1;ctx.stroke()}
+  var dc=DEPT_COLORS[di]||"#c9a84c";
+  ctx.beginPath();
+  for(var i=0;i<n;i++){var v=Math.max(0.05,vl[i]/100),a=ag[i],x=cx+rd*v*Math.cos(a),y=cy+rd*v*Math.sin(a);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}
+  ctx.closePath();ctx.fillStyle=dc+"40";ctx.fill();ctx.strokeStyle=dc;ctx.lineWidth=2;ctx.stroke();
+  for(var i=0;i<n;i++){var v=Math.max(0.05,vl[i]/100),a=ag[i],x=cx+rd*v*Math.cos(a),y=cy+rd*v*Math.sin(a);ctx.beginPath();ctx.arc(x,y,4,0,6.28);ctx.fillStyle=dc;ctx.fill()}
+  ctx.font="12px -apple-system,PingFang SC,sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+  for(var i=0;i<n;i++){var a=ag[i],lx=cx+(rd+18)*Math.cos(a),ly=cy+(rd+18)*Math.sin(a);ctx.fillStyle="#a09880";ctx.fillText(lb[i],lx,ly);}
+}
+// Render character
+function RC2(c){
+  var el=document.getElementById("charContent"),card=document.getElementById("charCard");
+  var rc=["#a09880","#50c878","#4080d0","#a060f0","#ffd700"][c.soul.r-1]||"#a09880";
+  var tb=c.waste?"badge-red":c.soul.t=="原创"?"badge-purple":"badge-gold",tl=c.waste?"废武魂":c.soul.t;
+  var h="<div class=\"char-header\"><div class=\"char-name\">"+c.su+c.gn+"</div><div class=\"char-title\">\""+c.tt+"\" · "+c.rk+"</div><div class=\"char-badges\"><span class=\"badge "+tb+"\" style=\"border-color:"+rc+"\">"+tl+"</span><span class=\"badge badge-gold\">"+c.dn+"</span><span class=\"badge\" style=\"background:rgba(255,215,0,0.1);border-color:"+rc+";color:"+rc+"\">"+c.sta+"</span><span class=\"badge badge-purple\">等级 "+c.lv+"</span></div></div><div class=\"char-grid\"><div><div class=\"char-section\"><h3>"+c.soul.i+" "+c.soul.n+"</h3><p class=\"stat-text\">先天魂力: <strong>"+c.ip+"级</strong></p></div><div class=\"char-section\"><h3>五维属性</h3><div class=\"radar-wrap\"><canvas id=\"radarCanvas\"></canvas></div><div class=\"stats-list\"><div class=\"stat-item\"><span class=\"label\">力量</span><span class=\"value\">"+c.st.力+"</span></div><div class=\"stat-item\"><span class=\"label\">敏捷</span><span class=\"value\">"+c.st.敏+"</span></div><div class=\"stat-item\"><span class=\"label\">魂力</span><span class=\"value\">"+c.st.魂+"</span></div><div class=\"stat-item\"><span class=\"label\">精神力</span><span class=\"value\">"+c.st.精+"</span></div><div class=\"stat-item\"><span class=\"label\">生命</span><span class=\"value\">"+c.st.生+"</span></div></div></div></div><div><div class=\"char-section\"><h3>魂环 · "+c.rings.length+"环</h3><div class=\"rings-wrap\"><div class=\"rings-display\">";
+  for(var i=0;i<c.rings.length;i++){var r=c.rings[i];h+="<div class=\"ring ring-"+r.c+"\"><span class=\"ring-label\">"+r.q+"</span></div>"}
+  h+="</div></div></div><div class=\"char-section\"><h3>魂技</h3><div class=\"skills-grid\">";
+  for(var i=0;i<c.rings.length;i++){var r=c.rings[i];h+="<div class=\"skill-card\"><div class=\"skill-name\">第"+(i+1)+"魂技 · "+r.sn+"<span class=\"skill-ring-badge ring-"+r.c+"\" style=\"border:1px solid;padding:1px 6px;border-radius:8px;font-size:10px\">"+r.cn+"</span></div><div class=\"skill-desc\">"+r.sd+"</div></div>"}
+  h+="</div></div></div></div><div class=\"fate-section\"><div class=\"fate-block\"><h4>📜 命运之路</h4><p>"+c.bg+"</p></div><div class=\"fate-block\"><h4>🦴 魂骨</h4><p>获得 <span class=\"highlight\">"+c.bq+" "+c.bnm+c.bp+"</span></p></div>";
+  for(var i=0;i<c.encs.length;i++){h+="<div class=\"fate-block\"><h4>✨ 奇遇 · "+c.encs[i][0]+"</h4><p>"+c.encs[i][1]+"</p></div>"}
+  if(c.aw){h+="<div class=\"awakening-banner\"><h3>✦ 武魂二次觉醒 ✦</h3><p>"+c.awT+"</p><p style=\"font-size:12px;color:var(--gold-dim);margin-top:4px\">先天魂力+2 · 全属性+8 · 稀有度提升</p></div>"}
+  h+="</div>";
+  el.innerHTML=h;card.classList.add("visible");document.getElementById("actionButtons").style.display="flex";
+  setTimeout(function(){DR(c.st,c.di)},50);
+}
+// History
+var HK="doulo_history",MH=20;
+function GH(){try{return JSON.parse(localStorage.getItem(HK))||[]}catch(e){return[]}}
+function SH(c){var h=GH(),e={su:c.su,gn:c.gn,yr:c.yr,mo:c.mo,da:c.da,lv:c.lv,sn:c.soul.n,dn:c.dn,ip:c.ip,ts:Date.now()};h=h.filter(function(x){return!(x.su===e.su&&x.gn===e.gn&&x.yr===e.yr&&x.mo===e.mo&&x.da===e.da)});h.unshift(e);if(h.length>MH)h=h.slice(0,MH);localStorage.setItem(HK,JSON.stringify(h))}
+function RH(){var h=GH(),el=document.getElementById("historyList");if(h.length===0){el.innerHTML="<div class=\"history-empty\">尚未有魂师觉醒</div>";return}el.innerHTML=h.map(function(x,i){return"<div class=\"history-item\" onclick=\"LH("+i+")\"><div class=\"info\"><span class=\"name\">"+x.su+x.gn+"</span><span class=\"soul\">"+x.sn+"</span><span class=\"detail\">"+x.dn+" · 先天"+x.ip+"级 · "+x.lv+"级</span></div><span style=\"color:var(--text-dim);font-size:11px\">"+(new Date(x.ts).getMonth()+1)+"月"+new Date(x.ts).getDate()+"日</span></div>"}).join("")}
+function LH(idx){var h=GH(),x=h[idx];if(!x)return;document.getElementById("surname").value=x.su;document.getElementById("givenName").value=x.gn;document.getElementById("birthYear").value=x.yr;document.getElementById("birthMonth").value=x.mo;document.getElementById("birthDay").value=x.da;document.getElementById("levelSlider").value=x.lv;document.getElementById("levelDisplay").textContent=x.lv;GC()}
+
+// Save as image
+function SI(){
+  var dpr=window.devicePixelRatio||1,su=document.getElementById("surname").value,gn=document.getElementById("givenName").value;
+  if(!su&&!gn){su=document.querySelector(".char-name");if(su)su=su.textContent;else return}
+  // Read DOM elements
+  var nEl=document.querySelector(".char-name"),tEl=document.querySelector(".char-title"),h3=document.querySelector("#charContent h3");
+  var ses=document.querySelectorAll(".stat-item"),rgs=document.querySelectorAll(".ring"),skls=document.querySelectorAll(".skill-card");
+  var encs=document.querySelectorAll(".fate-block");
+  var W=680,padL=40,padR=40,usable=W-padL-padR;
+  // Estimate total lines for wrapped text
+  function estLines(t,len,w){if(!t)return 0;return Math.ceil(t.length/(len||usable/16))}
+  // Calculate heights
+  var hdrH=100,soulH=40,sep=16,statH=220;
+  var ringRows=Math.ceil(rgs.length/5);if(!ringRows)ringRows=0;
+  var ringH=ringRows*55+10;
+  var sklH=0;for(var i=0;i<skls.length;i++){var d=skls[i].querySelector(".skill-desc");sklH+=28+estLines(d?d.textContent:"",45)*14}
+  var encH=0;for(var i=0;i<encs.length;i++){var t=encs[i].querySelector("h4"),p=encs[i].querySelector("p");encH+=24+(t?14:0)+estLines(p?p.textContent:"",30)*14}
+  if(!encH)encH=0;
+  var totalH=hdrH+soulH+statH+Math.max(ringH,60)+Math.max(sklH,60)+Math.max(encH,30)+50;
+  if(totalH<600)totalH=600;
+  // Create canvas
+  var ca=document.createElement("canvas"),w=W,h=totalH;
+  ca.width=w*dpr;ca.height=h*dpr;
+  var ctx=ca.getContext("2d");ctx.scale(dpr,dpr);
+  // Background
+  var g=ctx.createRadialGradient(w/2,h/2,0,w/2,h/2,w*0.7);
+  g.addColorStop(0,"#1a1a3a");g.addColorStop(0.5,"#0a0a1a");g.addColorStop(1,"#050510");
+  ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle="rgba(201,168,76,0.4)";ctx.lineWidth=2;ctx.strokeRect(15,15,w-30,h-30);
+  var y=35;
+  function wt(t,x,cl,fs,mw,ih){if(!t)return;ctx.font=fs||"11px -apple-system,PingFang SC,sans-serif";ctx.textAlign="left";ctx.fillStyle=cl||"#a09880";var m=mw||usable,xp=x||padL,ln="",ls=[];for(var i=0;i<t.length;i++){ln+=t[i];if(ctx.measureText(ln).width>m-10){ls.push(ln);ln=""}}if(ln)ls.push(ln);for(var l=0;l<ls.length;l++){ctx.fillText(ls[l],xp,y);y+=ih||16}}
+  function dt(t,s,x,cl){ctx.font=s;ctx.textAlign="center";ctx.fillStyle=cl||"#e8e0d0";ctx.fillText(t,x||w/2,y);y+=28}
+  // Title
+  ctx.fillStyle="#c9a84c";ctx.font="bold 18px -apple-system,PingFang SC,sans-serif";ctx.textAlign="center";
+  ctx.fillText("斗罗大陆 · 武魂觉醒",w/2,y);y+=35;
+  // Name + Title
+  ctx.fillStyle="#e8e0d0";ctx.font="bold 26px -apple-system,PingFang SC,sans-serif";
+  ctx.fillText((nEl?nEl.textContent:su+gn)+" "+(tEl?tEl.textContent:""),w/2,y);y+=30;
+  // Soul info
+  ctx.fillStyle="#c9a84c";ctx.font="bold 14px -apple-system,PingFang SC,sans-serif";
+  ctx.fillText(h3?h3.textContent.replace(/^[^\w]\s*/,"").trim():"",w/2,y);y+=30;
+  // Sep
+  ctx.strokeStyle="rgba(201,168,76,0.15)";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(w-padR,y);ctx.stroke();y+=8;
+  // Radar + Stats side by side
+  ctx.fillStyle="#c9a84c";ctx.font="bold 13px -apple-system,PingFang SC,sans-serif";ctx.textAlign="left";ctx.fillText("五维属性",padL,y);y+=16;
+  var rcY=y;
+  var rc=document.getElementById("radarCanvas");
+  if(rc){ctx.save();ctx.drawImage(rc,padL,rcY-5,170,170);ctx.restore()}
+  var sl=240,svY=rcY;
+  ctx.font="13px -apple-system,PingFang SC,sans-serif";ctx.textAlign="left";
+  for(var i=0;i<ses.length;i++){
+    var lb=ses[i].querySelector(".label").textContent,vl=ses[i].querySelector(".value").textContent;
+    ctx.fillStyle="#a09880";ctx.fillText(lb+":",sl,svY+8);ctx.fillStyle="#e8e0d0";ctx.fillText(vl,sl+80,svY+8);svY+=26;
+  }
+  y=rcY+175;
+  // Sep
+  ctx.strokeStyle="rgba(201,168,76,0.15)";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(w-padR,y);ctx.stroke();y+=8;
+  // Rings with bright colors
+  ctx.fillStyle="#c9a84c";ctx.font="bold 13px -apple-system,PingFang SC,sans-serif";ctx.textAlign="left";ctx.fillText("魂环",padL,y);y+=18;
+  var rx=padL+15;
+  var ringColors={white:"#d0d0d0",yellow:"#f0d060",purple:"#c070ff",black:"#606070",red:"#ff4040",gold:"#ffd700"};
+  var ringNames={white:"白色",yellow:"黄色",purple:"紫色",black:"黑色",red:"红色",gold:"金色"};
+  for(var i=0;i<rgs.length;i++){
+    var cls=rgs[i].className.split(" ").filter(function(c){return c.indexOf("ring-")===0})[0]||"ring-white";
+    var colorKey=cls.replace("ring-","");
+    var col=ringColors[colorKey]||"#808090";
+    var le=rgs[i].querySelector(".ring-label");var lb=le?le.textContent:"";
+    ctx.beginPath();ctx.arc(rx,y+14,16,0,6.28);
+    ctx.strokeStyle=col;ctx.lineWidth=3;ctx.fillStyle=col+"33";ctx.fill();ctx.stroke();
+    ctx.fillStyle=col;ctx.font="bold 10px -apple-system,PingFang SC,sans-serif";ctx.textAlign="center";
+    ctx.fillText(lb,rx,y+40);
+    rx+=54;if(rx>w-padR-20){rx=padL+15;y+=52}
+  }
+  if(rgs.length>0){y+=30}
+  // Sep
+  ctx.strokeStyle="rgba(201,168,76,0.15)";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(w-padR,y);ctx.stroke();y+=8;
+  // Skills - full text
+  ctx.fillStyle="#c9a84c";ctx.font="bold 13px -apple-system,PingFang SC,sans-serif";ctx.textAlign="left";ctx.fillText("魂技",padL,y);y+=20;
+  for(var i=0;i<skls.length;i++){
+    var nm=skls[i].querySelector(".skill-name").textContent.replace(/第\d魂技/,"").trim();
+    var ds=skls[i].querySelector(".skill-desc").textContent;
+    ctx.fillStyle="#e8e0d0";ctx.font="bold 11px -apple-system,PingFang SC,sans-serif";ctx.textAlign="left";ctx.fillText(nm,padL,y);y+=20;
+    wt(ds,padL,"#a09880","11px -apple-system,PingFang SC,sans-serif",usable,15);y+=6;
+  }
+  // Sep
+  ctx.strokeStyle="rgba(201,168,76,0.15)";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(w-padR,y);ctx.stroke();y+=8;
+  // Fate
+  ctx.fillStyle="#c9a84c";ctx.font="bold 13px -apple-system,PingFang SC,sans-serif";ctx.textAlign="left";ctx.fillText("命运之路",padL,y);y+=20;
+  for(var i=0;i<encs.length;i++){
+    var h4=encs[i].querySelector("h4"),p=encs[i].querySelector("p");
+    if(h4){ctx.fillStyle="#c9a84c";ctx.font="bold 12px -apple-system,PingFang SC,sans-serif";ctx.fillText(h4.textContent,padL,y);y+=20}
+    if(p){wt(p.textContent,padL,"#a09880","11px -apple-system,PingFang SC,sans-serif",usable,15);y+=6}
+  }
+  // Footer
+  y+=8;ctx.fillStyle="#605848";ctx.font="10px -apple-system,PingFang SC,sans-serif";ctx.textAlign="center";
+  ctx.fillText("斗罗大陆·武魂觉醒角色生成器",w/2,totalH-15);
+  // Download
+  ca.toBlob(function(b){var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="斗罗大陆_"+su+gn+".png";a.click();URL.revokeObjectURL(a.href)},"image/png");
+}function SC2(){
+  var su=document.getElementById("surname").value,gn=document.getElementById("givenName").value,yr=document.getElementById("birthYear").value,mo=document.getElementById("birthMonth").value,da=document.getElementById("birthDay").value,lv=document.getElementById("levelSlider").value;
+  try{var enc=btoa(unescape(encodeURIComponent(JSON.stringify({n:su+","+gn,b:yr+"-"+mo+"-"+da,l:lv}))));var url=window.location.origin+window.location.pathname+"#"+enc;navigator.clipboard.writeText(url).then(function(){ST("分享链接已复制到剪贴板!")}).catch(function(){ST("复制失败，请手动复制地址栏链接")})}catch(e){ST("生成分享链接失败")}
+}
+function LFS(){
+  var hash=window.location.hash.slice(1);if(!hash)return;
+  try{var raw=decodeURIComponent(escape(atob(hash))),d=JSON.parse(raw);if(d.n){var p=d.n.split(",");document.getElementById("surname").value=p[0]||"";document.getElementById("givenName").value=p[1]||""}if(d.b){var p=d.b.split("-");document.getElementById("birthYear").value=p[0]||2000;document.getElementById("birthMonth").value=p[1]||1;document.getElementById("birthDay").value=p[2]||1}if(d.l){document.getElementById("levelSlider").value=d.l;document.getElementById("levelDisplay").textContent=d.l}setTimeout(GC,300)}catch(e){}
+}
+// Alias functions for HTML onclick handlers
+function generateCharacter(){GC()}
+function closeAwakeningModal(){CAM()}
+function saveAsImage(){SI()}
+function shareCharacter(){SC2()}
+function loadHistory(i){LH(i)}
+// Init
+RH();LFS();
+</script>
+</body>
+</html>
